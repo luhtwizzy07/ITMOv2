@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f4">
+    <meta name="description" content="Простая подписка и актуальный список подписчиков Notify Mini.">
+    <title>Notify Mini — будьте в списке</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">К содержимому</a>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Notify Mini — главная">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+              <path d="M5 18V6h3l8 12h3V6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span>Notify<span class="brand-mini">Mini</span></span>
+        </a>
+        <span class="header-note"><span class="small-dot" aria-hidden="true"></span>Маленький список. Больше связи.</span>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <section class="introduction" aria-labelledby="page-title">
+          <p class="eyebrow"><span aria-hidden="true">✦</span> ПРОСТАЯ ПОДПИСКА</p>
+          <h1 id="page-title">Будьте в списке.</h1>
+          <p class="introduction-copy">Всего одно имя, чтобы присоединиться.<br class="desktop-break"> Всё остальное — без лишних шагов.</p>
+        </section>
+
+        <div class="workspace">
+          <section class="card form-card" aria-labelledby="form-title">
+            <div class="section-number" aria-hidden="true">01 <span></span> ПРИСОЕДИНИТЬСЯ</div>
+            <h2 id="form-title">Как вас зовут?</h2>
+            <p class="section-copy">Добавьте своё имя в общий список подписчиков.</p>
+
+            <form id="subscription-form" novalidate aria-busy="true">
+              <label for="subscriber-name">Имя подписчика</label>
+              <div class="input-wrap">
+                <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M5 20v-1a7 7 0 0 1 14 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <input id="subscriber-name" name="name" type="text" placeholder="Например, Анна" autocomplete="off" spellcheck="false" aria-describedby="name-hint form-error" aria-invalid="false" required disabled>
+              </div>
+              <p id="name-hint" class="field-hint">Пробелы по краям уберём. Повторное имя не создаст вторую запись.</p>
+
+              <button id="subscribe-button" class="primary-button" type="submit" disabled>
+                <span class="button-label">Подписаться</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <p id="form-error" class="feedback feedback-error" role="alert" hidden></p>
+              <p id="status-message" class="feedback feedback-success" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+            </form>
+
+            <div class="form-footnote">
+              <span class="footnote-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <p>Подписки хранятся до перезапуска приложения.</p>
+            </div>
+          </section>
+
+          <section id="subscribers-section" class="card list-card" aria-labelledby="list-title">
+            <div class="list-heading">
+              <div>
+                <div class="section-number" aria-hidden="true">02 <span></span> ВАШ КРУГ</div>
+                <h2 id="list-title">Подписчики <span id="subscriber-count" class="count-badge" aria-label="Число подписчиков пока неизвестно">—</span></h2>
+              </div>
+              <span class="list-symbol" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="m4 7 2 2 3-3M12 8h8M4 15l2 2 3-3m3 2h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="list-body">
+              <div id="list-loading" class="list-loading" role="status" aria-live="polite">
+                <span class="loading-ring" aria-hidden="true"></span>
+                <p>Загружаем список…</p>
+              </div>
+
+              <div id="empty-state" class="empty-state" hidden>
+                <div class="empty-illustration" aria-hidden="true">
+                  <span class="empty-orbit"></span>
+                  <span class="empty-speck speck-one"></span>
+                  <span class="empty-speck speck-two"></span>
+                  <svg class="empty-people" width="79" height="70" viewBox="0 0 79 70" fill="none">
+                    <rect x="6" y="9" width="48" height="53" rx="12" fill="#dceae0" transform="rotate(-10 6 9)"/>
+                    <rect x="20" y="6" width="49" height="55" rx="12" fill="#f8fbf5" stroke="#a7c4b0" stroke-width="1.5"/>
+                    <circle cx="44.5" cy="25" r="7" fill="#c1d9c6"/>
+                    <path d="M32 48v-2a12.5 12.5 0 0 1 25 0v2" fill="#c1d9c6"/>
+                    <circle cx="65" cy="54" r="11" fill="#176653"/>
+                    <path d="m60.5 54 3 3 5.5-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <h3>Пока нет подписчиков</h3>
+                <p>Первое имя может быть вашим.<br>Просто заполните форму подписки.</p>
+              </div>
+
+              <div id="list-error-state" class="list-error-state" hidden>
+                <span class="list-error-icon" aria-hidden="true">!</span>
+                <p id="list-error" role="alert"></p>
+                <button id="retry-button" class="secondary-button" type="button">Повторить загрузку</button>
+              </div>
+
+              <ul id="subscribers-list" class="subscribers-list" aria-label="Список подписчиков" aria-busy="true"></ul>
+            </div>
+
+            <div class="list-footer">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Каждое имя — в одном экземпляре.</span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <span>Notify Mini</span>
+        <span>Небольшое действие. Всё на своих местах.</span>
+      </footer>
+    </div>
+    <noscript><p class="noscript-message">Для подписки и загрузки списка включите JavaScript в браузере.</p></noscript>
+  </body>
+</html>

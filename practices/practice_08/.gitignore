@@ -1,0 +1,2 @@
+# The repository's Python lib/ rule would drop the exported prototype's helpers.
+!notify-mini-prototip-podpiski/lib/
