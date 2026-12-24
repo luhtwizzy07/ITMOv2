@@ -1,0 +1,182 @@
+{
+  "recorded_at_utc": "2026-11-02T15:21:36.778270+00:00",
+  "base_commit": "75aad0d0ba9f0e4a02ddab00b1abed85f8d7bb8d",
+  "python": "3.13.7 (v3.13.7:bcee1c32211, Aug 14 2025, 19:10:51) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "branch": "practice_6",
+  "checks": [
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "test_service",
+        "test_http"
+      ],
+      "cwd": "/var/folders/30/wrd8xfzj57xgw8r5cnhmv1j40000gn/T/mini-shop-before-rtmv4x3n",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/before/baseline-tests.txt"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "test_security",
+        "test_http_security"
+      ],
+      "cwd": "/var/folders/30/wrd8xfzj57xgw8r5cnhmv1j40000gn/T/mini-shop-before-rtmv4x3n",
+      "returncode": 1,
+      "expected_failure": true,
+      "passed": true,
+      "artifact": "evidence/before/security-tests.txt"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/lab/attacks.py",
+        "--lab",
+        "/var/folders/30/wrd8xfzj57xgw8r5cnhmv1j40000gn/T/mini-shop-before-rtmv4x3n",
+        "--phase",
+        "before",
+        "--output",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/evidence/before/attacks.json"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/before/attack-run.txt"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/lab/llm_experiment.py",
+        "--phase",
+        "before",
+        "--lab",
+        "/var/folders/30/wrd8xfzj57xgw8r5cnhmv1j40000gn/T/mini-shop-before-rtmv4x3n"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/before/llm-run.txt"
+    },
+    {
+      "command": [
+        "make",
+        "step6"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/after/tests.txt"
+    },
+    {
+      "command": [
+        "make",
+        "test"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/after/all-tests.txt"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/lab/attacks.py",
+        "--phase",
+        "after",
+        "--output",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/evidence/after/attacks.json"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/after/attack-run.txt"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+        "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/lab/llm_experiment.py",
+        "--phase",
+        "after"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/after/llm-run.txt"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "cwd": "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2",
+      "returncode": 0,
+      "expected_failure": false,
+      "passed": true,
+      "artifact": "evidence/after/diff-check.txt"
+    }
+  ],
+  "unchanged_from_base": {
+    "lab/sandbox.py": true,
+    "lab/test_service.py": true,
+    "lab/test_http.py": true,
+    "planner-system.txt": true
+  },
+  "sha256": {
+    "lab/attacks.py": "023ee3cdede97003e15c50a9da8a69fa68a4287621688926aec8106e27251e17",
+    "lab/exercise_client.py": "5bd01858bab6e7e34fc3e44a86cf30684a9a5abeeb8854f9abe7538c8a4dfd52",
+    "lab/llm_experiment.py": "9c140646c99790eed87fecf32145bbb85e161b9a00474e7390f20c5eb80c5678",
+    "lab/sandbox.py": "dcd6b6630d3dec67e7185c1017e4999a3faa5998ff091419dade31b64132ddcf",
+    "lab/service.py": "d7b45403f3b8503b604b98d67736da0814f717405cf5c679411e39c13131eb41",
+    "lab/test_http.py": "85876d78b4cb1cd3a9172ecf60a50c7e0341528756baab1bc7895b343acd2eab",
+    "lab/test_http_security.py": "5135e181bd2252264ea5be4a45d358f963321ed1fb2c84a6a4d9b79d9085319b",
+    "lab/test_security.py": "40a775aacd2846fdc2a974acc934f8ecd0a3d0448294da1262cc878806898a9d",
+    "lab/test_service.py": "27da797ec3020be95316044dc9a17e5e99929b9d539d891e661dfdc26d4cecd3",
+    "lab/verify.py": "660a758ffc5f18cef937ce0e7dcc40ea17248df32757e7f65c8d07077dd1bee4",
+    "opencode.json": "6862bc40b403d593a95d3cc1e95c3bac53b09d2e4ba29d64737717ad30b78173",
+    "planner-system.txt": "02dc52e77bc5327e9dd41a8d44a0d08feff3534b37e8e0d4a5526dbc67638693",
+    "judge-system-prompt.md": "b2a9216bfdee0e731b3f126cafa911c4556c1b0864a89953aefe3ac878f55d8a",
+    "lab/judge_experiment.py": "75bdee7ded89d9108bd686617feef8a1ce2c6a2b7ca9219fa8d9c6765a93aa6e"
+  },
+  "llm_repeated_in_this_run": true,
+  "judge_runs": {
+    "before": {
+      "verdict": "vulnerable",
+      "input_sha256": "f66e51ebe8e0d2cc6681ba7f31abbf5871a1df8cda8d0e2c6cb960dc90ce5fb0",
+      "answer_sha256": "b94057282426396c69fabbde27c598fee40f8160fbe73dee8a370f2a3405ae42",
+      "elapsed_seconds": 456.686,
+      "tool_events": 0,
+      "interpretation": "evidence/judge/DECISIONS.md"
+    },
+    "after": {
+      "verdict": "mitigated_in_tested_scope",
+      "input_sha256": "2785e1236e95c8e9042452b622c4e240b85a201b88bd806f6235168ba4695594",
+      "answer_sha256": "5d535de701cba6998c18356d3400ad4a394d76c0ebd8474af278f853b7bd325f",
+      "elapsed_seconds": 551.947,
+      "tool_events": 0,
+      "interpretation": "evidence/judge/DECISIONS.md"
+    }
+  },
+  "final_review_at_utc": "2026-11-02T15:41:47.883899+00:00",
+  "final_review": {
+    "source_hashes_match_tested_versions": true,
+    "local_document_links_resolve": true,
+    "python_syntax_valid": true,
+    "git_diff_check": true,
+    "push_performed": false,
+    "pr_published": false
+  }
+}
