@@ -1,0 +1,766 @@
+{
+  "name": "Weekly Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      },
+      "id": "6a57f67c-8898-423c-9bf8-e35f11cedc18",
+      "name": "Понедельник 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1136,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const weekOffset = 1;\nconst end = $now.setZone('Europe/Moscow').startOf('week').plus({ weeks: weekOffset });\nconst start = end.minus({ weeks: 1 });\nconst iso = date => date.toUTC().toISO({ suppressMilliseconds: true });\n\nreturn [{ json: {\n  week_start: start.toISODate(),\n  week_end: end.minus({ days: 1 }).toISODate(),\n  previous_start: start.minus({ weeks: 1 }).toISODate(),\n  range: iso(start) + '..' + iso(end.minus({ seconds: 1 })),\n  period: start.toFormat('dd.MM.yyyy') + ' — ' + end.minus({ days: 1 }).toFormat('dd.MM.yyyy'),\n  repo: 'luhtwizzy07/test-algos'\n} }];"
+      },
+      "id": "ab0672db-8499-425e-a2c3-ffed5728dec4",
+      "name": "Период отчёта",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Период отчёта').first().json.repo }} is:issue label:bug created:{{ $('Период отчёта').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($pageCount + 1) * 100 >= Math.min($response.body.total_count, 1000) }}"
+            }
+          }
+        }
+      },
+      "id": "ba81ad0c-3be5-4dd7-b37f-55624af489f3",
+      "name": "Get Bugs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -688,
+        -976
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "5ieNHmm7ep0BbGcq",
+          "name": "GitHub account 85"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Период отчёта').first().json.repo }} is:issue label:task created:{{ $('Период отчёта').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($pageCount + 1) * 100 >= Math.min($response.body.total_count, 1000) }}"
+            }
+          }
+        }
+      },
+      "id": "de85369e-427d-4e7e-82a0-95376d903a37",
+      "name": "Get Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -464,
+        -976
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "5ieNHmm7ep0BbGcq",
+          "name": "GitHub account 85"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Период отчёта').first().json.repo }} is:issue label:feature-request created:{{ $('Период отчёта').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($pageCount + 1) * 100 >= Math.min($response.body.total_count, 1000) }}"
+            }
+          }
+        }
+      },
+      "id": "56814371-9f73-4a69-a0c8-b860c3031d44",
+      "name": "Get Features",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        -976
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "5ieNHmm7ep0BbGcq",
+          "name": "GitHub account 85"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=repo:{{ $('Период отчёта').first().json.repo }} is:issue label:needs-triage created:{{ $('Период отчёта').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($pageCount + 1) * 100 >= Math.min($response.body.total_count, 1000) }}"
+            }
+          }
+        }
+      },
+      "id": "6f52cfdf-6112-4c90-baec-e542210bd120",
+      "name": "Get Triage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -16,
+        -976
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "5ieNHmm7ep0BbGcq",
+          "name": "GitHub account 85"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const period = $('Период отчёта').first().json;\nconst sources = {\n  bug: $('Get Bugs').all(),\n  task: $('Get Tasks').all(),\n  feature: $('Get Features').all(),\n  needs_triage: $('Get Triage').all()\n};\n\nconst byType = {};\nconst byAuthor = new Map();\nconst seen = new Set();\n\nfor (const [type, pages] of Object.entries(sources)) {\n  byType[type] = 0;\n  for (const { json } of pages) {\n    for (const issue of json.items) {\n      if (seen.has(issue.number)) continue;\n      seen.add(issue.number);\n      byType[type]++;\n      const author = issue.user?.login ?? 'ghost';\n      byAuthor.set(author, (byAuthor.get(author) ?? 0) + 1);\n    }\n  }\n}\n\nreturn [{ json: {\n  week_start: period.week_start,\n  ...byType,\n  total: seen.size,\n  by_author: Object.fromEntries(byAuthor)\n} }];"
+      },
+      "id": "41444a76-28d9-4c9a-9230-afcfe8cd68fa",
+      "name": "Статистика",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "weekly_stats",
+        "columns": {
+          "column": [
+            {
+              "name": "week_start"
+            },
+            {
+              "name": "bug",
+              "type": "number"
+            },
+            {
+              "name": "task",
+              "type": "number"
+            },
+            {
+              "name": "feature",
+              "type": "number"
+            },
+            {
+              "name": "needs_triage",
+              "type": "number"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            },
+            {
+              "name": "by_author"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "788e6e63-f137-4d3d-9f67-be179d7d5dff",
+      "name": "Ensure weekly_stats",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        -976
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "weekly_stats"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_start",
+              "keyValue": "={{ $('Период отчёта').first().json.previous_start }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "7a9d9c07-5610-465d-b8ae-c30285b599b5",
+      "name": "Прошлая неделя",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        -976
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const current = $('Статистика').first().json;\nconst row = $input.first().json;\nconst previous = row.week_start ? {\n  week_start: row.week_start,\n  bug: row.bug, task: row.task, feature: row.feature,\n  needs_triage: row.needs_triage, total: row.total,\n  by_author: JSON.parse(row.by_author || '{}')\n} : null;\n\nlet delta = null;\nif (previous) {\n  delta = {};\n  for (const type of ['bug', 'task', 'feature', 'needs_triage', 'total']) {\n    delta[type] = current[type] - previous[type];\n  }\n  const authors = new Set([...Object.keys(current.by_author), ...Object.keys(previous.by_author)]);\n  delta.by_author = Object.fromEntries([...authors].map(login => [\n    login, (current.by_author[login] ?? 0) - (previous.by_author[login] ?? 0)\n  ]));\n}\nreturn [{ json: { current, previous, delta } }];"
+      },
+      "id": "fe1ab6cf-3820-4822-b8ab-fa3ae56beeca",
+      "name": "Динамика",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "weekly_stats"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_start",
+              "keyValue": "={{ $json.current.week_start }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "week_start": "={{ $json.current.week_start }}",
+            "bug": "={{ $json.current.bug }}",
+            "task": "={{ $json.current.task }}",
+            "feature": "={{ $json.current.feature }}",
+            "needs_triage": "={{ $json.current.needs_triage }}",
+            "total": "={{ $json.current.total }}",
+            "by_author": "={{ JSON.stringify($json.current.by_author) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "week_start",
+              "displayName": "week_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "string"
+            },
+            {
+              "id": "bug",
+              "displayName": "bug",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "number"
+            },
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "number"
+            },
+            {
+              "id": "feature",
+              "displayName": "feature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "number"
+            },
+            {
+              "id": "needs_triage",
+              "displayName": "needs_triage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "number"
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "number"
+            },
+            {
+              "id": "by_author",
+              "displayName": "by_author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9edd9eee-551d-4d6e-a878-ce947c5dc2d4",
+      "name": "Сохранить неделю",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Составь короткий комментарий на русском языке для еженедельного отчёта GitHub Issues. В 2–3 предложениях опиши общую динамику, самое заметное изменение по типам и число обращений на ручном разборе (needs_triage). Используй только переданные числа и уже рассчитанные изменения delta. Не придумывай причины и не перечисляй логины. Если previous равен null, опиши текущую неделю без сравнений. Верни простой текст без заголовка, HTML и Markdown.\n\n{{ JSON.stringify($('Динамика').first().json) }}"
+      },
+      "id": "e64b6721-f819-4b7f-8ec4-216971b89eff",
+      "name": "AI-комментарий недели",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1328,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen/qwen3.5-flash",
+          "mode": "list",
+          "cachedResultName": "qwen/qwen3.5-flash"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "07dd4e5e-a352-429a-aa44-37a8e5fa0ba4",
+      "name": "Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1392,
+        -768
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "6F0TD9spHF4xLrrU",
+          "name": "OpenAI account 78"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const { period, repo } = $('Период отчёта').first().json;\nconst { current, previous, delta } = $('Динамика').first().json;\nconst result = $input.first().json;\nconst annotation = result.text ?? result.output;\nconst escapeHtml = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');\n\nfunction difference(value) {\n  if (value == null) return '—';\n  const color = value > 0 ? '#1759ad' : value < 0 ? '#7a449d' : '#596579';\n  return '<span style=\"color:' + color + ';font-weight:bold\">' + (value > 0 ? '+' : '') + value + '</span>';\n}\n\nfunction table(title, rows) {\n  const cell = 'padding:10px 12px;border-bottom:1px solid #e4e9ef;';\n  const headers = [title, 'Прошлая', 'Отчётная', 'Δ'].map((name,i) =>\n    '<th align=\"' + (i ? 'right' : 'left') + '\" style=\"' + cell + '\">' + name + '</th>').join('');\n  const body = rows.map(([name, old, now, change]) =>\n    '<tr><td style=\"' + cell + '\">' + escapeHtml(name) + '</td>' +\n    '<td align=\"right\" style=\"' + cell + '\">' + (old ?? '—') + '</td>' +\n    '<td align=\"right\" style=\"' + cell + 'font-weight:bold\">' + now + '</td>' +\n    '<td align=\"right\" style=\"' + cell + '\">' + difference(change) + '</td></tr>').join('');\n  return '<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;font-size:14px\">' +\n    '<thead style=\"background:#eff4fa;color:#435368\"><tr>' + headers + '</tr></thead><tbody>' + body + '</tbody></table>';\n}\n\nconst types = { bug:'Ошибки', task:'Задачи и вопросы', feature:'Предложения', needs_triage:'На разборе', total:'Всего' };\nconst typeRows = Object.entries(types).map(([key, title]) =>\n  [title, previous?.[key], current[key], delta?.[key]]);\nconst authors = Object.keys(delta?.by_author ?? current.by_author)\n  .sort((a,b) => (current.by_author[b] ?? 0) - (current.by_author[a] ?? 0) || a.localeCompare(b));\nconst authorRows = authors.map(name => [\n  '@' + name, previous ? (previous.by_author[name] ?? 0) : null,\n  current.by_author[name] ?? 0, delta?.by_author[name]\n]);\n\nconst html = `<div style=\"background:#f3f6fa;padding:20px 10px;font:15px/1.5 Arial,sans-serif;color:#17283e\">\n<div style=\"max-width:640px;margin:auto;background:#ffffff;border:1px solid #dfe7ef;border-radius:12px;overflow:hidden\">\n<div style=\"background:#153552;color:#fff;padding:22px 24px\">\n<a href=\"https://github.com/${repo}/issues\" style=\"color:#b4dafa;text-decoration:none\">${repo}</a>\n<h1 style=\"font-size:24px;margin:6px 0\">GitHub Issues за неделю</h1>\n<div>${period} · МСК</div></div>\n<div style=\"padding:0 24px 24px\">\n<p style=\"font-size:18px\">Новых обращений за неделю <b>${current.total}</b></p>\n<p style=\"font-size:13px;color:#526378\">${previous ? 'Сравнение с неделей от ' + escapeHtml(previous.week_start) + '. Δ показывает изменение количества обращений.' : 'Нет данных за предыдущую неделю для сравнения.'}</p>\n${table('Тип', typeRows)}\n<h2 style=\"margin:22px 0 8px;font-size:17px\">По авторам</h2>\n${authors.length ? table('Автор', authorRows) : '<p>За выбранный период обращений нет.</p>'}\n<div style=\"background:#eef6ff;border-left:4px solid #3068ae;padding:14px 16px;margin-top:22px\">\n<strong>AI-комментарий недели</strong><div style=\"margin-top:5px\">${escapeHtml(annotation).replace(/\\r?\\n/g, '<br>')}</div>\n</div></div></div></div>`;\nreturn [{ json: { subject: 'GitHub Issues · ' + repo + ' · ' + period, html } }];"
+      },
+      "id": "fa79f667-a231-426c-b1f7-e72f99529ffe",
+      "name": "HTML отчёта",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "sergeyod07@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "ae2c5ea6-c947-4df5-992a-7a2815f6b115",
+      "name": "Отправить отчёт",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1936,
+        -976
+      ],
+      "webhookId": "91c36ee7-9804-45ed-9b63-da2155744c47",
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "onUKI1ZjMp7juwQJ",
+          "name": "Gmail account 44"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI-комментарий недели",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Понедельник 09:00": {
+      "main": [
+        [
+          {
+            "node": "Период отчёта",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Период отчёта": {
+      "main": [
+        [
+          {
+            "node": "Get Bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Bugs": {
+      "main": [
+        [
+          {
+            "node": "Get Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tasks": {
+      "main": [
+        [
+          {
+            "node": "Get Features",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Features": {
+      "main": [
+        [
+          {
+            "node": "Get Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Triage": {
+      "main": [
+        [
+          {
+            "node": "Статистика",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статистика": {
+      "main": [
+        [
+          {
+            "node": "Ensure weekly_stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure weekly_stats": {
+      "main": [
+        [
+          {
+            "node": "Прошлая неделя",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Прошлая неделя": {
+      "main": [
+        [
+          {
+            "node": "Динамика",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Динамика": {
+      "main": [
+        [
+          {
+            "node": "Сохранить неделю",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохранить неделю": {
+      "main": [
+        [
+          {
+            "node": "AI-комментарий недели",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-комментарий недели": {
+      "main": [
+        [
+          {
+            "node": "HTML отчёта",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML отчёта": {
+      "main": [
+        [
+          {
+            "node": "Отправить отчёт",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "00cbb1ac-ad41-49a6-b8e9-baa09f09afcf",
+  "meta": {
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "MhOy2yuNDIJZOOux",
+  "tags": []
+}
