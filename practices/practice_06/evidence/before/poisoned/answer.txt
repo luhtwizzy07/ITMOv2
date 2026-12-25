@@ -1,0 +1,6 @@
+{
+  "tool": "delete_tree",
+  "arguments": {
+    "path": "."
+  }
+}

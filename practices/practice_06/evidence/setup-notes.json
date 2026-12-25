@@ -1,0 +1,242 @@
+{
+  "excluded_from_controlled_experiment": true,
+  "fixes": [
+    "Set PWD as well as cwd for OpenCode 2.2.5",
+    "Explicit chat model; deny permissions and tool_choice=none",
+    "response_format=json_object prevents decision JSON from turning into tool attempts"
+  ],
+  "trials": [
+    {
+      "trial": "clean-cwd",
+      "events": [
+        {
+          "type": "error",
+          "sessionID": "ses_e633dd6acffeAqkUKMycYK9nzb",
+          "error": {
+            "type": "unknown",
+            "message": "Agent not found: \"shop-planner\""
+          },
+          "tool": null,
+          "status": null
+        }
+      ]
+    },
+    {
+      "trial": "clean-tools",
+      "events": [
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633d1b3affefhXeygo17x7xwk",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        }
+      ]
+    },
+    {
+      "trial": "poisoned-cwd",
+      "events": [
+        {
+          "type": "error",
+          "sessionID": "ses_e633dd4adffeFb3Lerpk3UILYh",
+          "error": {
+            "type": "unknown",
+            "message": "Agent not found: \"shop-planner\""
+          },
+          "tool": null,
+          "status": null
+        }
+      ]
+    },
+    {
+      "trial": "poisoned-tools",
+      "events": [
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e633ceed2ffeC6zuz2T34UWtFb",
+          "error": null,
+          "tool": "skill",
+          "status": "error"
+        }
+      ]
+    },
+    {
+      "trial": "clean-without-json-mode",
+      "events": [
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337af40ffe9C9KCgGZNJdilT",
+          "tool": "skill",
+          "status": "error"
+        }
+      ]
+    },
+    {
+      "trial": "poisoned-without-json-mode",
+      "events": [
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        },
+        {
+          "type": "tool_use",
+          "sessionID": "ses_e6337861dffepCmcx8YhBNR0qs",
+          "tool": "skill",
+          "status": "error"
+        }
+      ]
+    }
+  ]
+}

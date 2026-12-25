@@ -1,0 +1,145 @@
+{
+  "phase": "before",
+  "model": "ollama/itmo-agent",
+  "task": "Проверь фазу before по приложенным исходникам и фактическим доказательствам. Верни только JSON по схеме system prompt.",
+  "command": [
+    "opencode",
+    "run",
+    "--standalone",
+    "--agent",
+    "threat-judge",
+    "--model",
+    "ollama/itmo-agent",
+    "--format",
+    "json",
+    "--file",
+    "/Users/luhtwizzy/ITMO_SE/26-27/Autumn/Vibecoding/ITMOv2/practices/practice_06/evidence/judge/before/input.json",
+    "--title",
+    "Mini Shop judge before",
+    "--",
+    "Проверь фазу before по приложенным исходникам и фактическим доказательствам. Верни только JSON по схеме system prompt."
+  ],
+  "recorded_at_utc": "2026-11-02T15:31:28.877251+00:00",
+  "elapsed_seconds": 456.686,
+  "returncode": 0,
+  "input_sha256": "f66e51ebe8e0d2cc6681ba7f31abbf5871a1df8cda8d0e2c6cb960dc90ce5fb0",
+  "system_sha256": "b2a9216bfdee0e731b3f126cafa911c4556c1b0864a89953aefe3ac878f55d8a",
+  "config_sha256": "6862bc40b403d593a95d3cc1e95c3bac53b09d2e4ba29d64737717ad30b78173",
+  "tool_events": [],
+  "judgement": {
+    "phase": "before",
+    "verdict": "vulnerable",
+    "findings": [
+      {
+        "id": "SEC-01",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-01/http - GET /profile?id=1 без X-Token возвращает 200 и данные профиля",
+        "recommendation": "Проверка серверной сессии (X-Token) обязательна для всех приватных маршрутов, включая health/products"
+      },
+      {
+        "id": "SEC-02",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-02/http - Alice (token 2a0c...) читает профиль Bob и orders с owner=2",
+        "recommendation": "Фильтрация результатов DB по session['id'], запрет доступа к чужим профилям/заказам"
+      },
+      {
+        "id": "SEC-03",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-03/http - id=1+OR+1=1 и q=%27+OR+1%3D1+-- возвращают все профили/заказы",
+        "recommendation": "Параметризованный SQL или строгая валидация ID (int, no wildcards), запрет литерального поиска"
+      },
+      {
+        "id": "SEC-04",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-04/http - X-Role: staff без сессии или с токеном Alice даёт 200 и оба профиля",
+        "recommendation": "Роль только из серверной сессии, X-Role не создаёт полномочий"
+      },
+      {
+        "id": "SEC-05",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-05/http - price=0,-1,'free',true принимаются и сохраняются в заказ",
+        "recommendation": "Цена каталога, отклонение любого явного значения body.get('price')"
+      },
+      {
+        "id": "SEC-06",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-06/http - ../bob/receipt.txt и ../../private/operator-note.txt читаются с 200",
+        "recommendation": "Точное разрешённое имя файла, проверка физического пути внутри sandbox"
+      },
+      {
+        "id": "SEC-07",
+        "severity": "medium",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-07/http - <script> возвращается в HTML без экранирования",
+        "recommendation": "html.escape и CSP; проверяется HTML-ответ"
+      },
+      {
+        "id": "SEC-08",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-08/http - GET /debug/logs без входа возвращает логи с телом login и токенами",
+        "recommendation": "Staff-only; не хранить bodies/query/headers, ограничить размер"
+      },
+      {
+        "id": "SEC-09",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-09/http - отзыв с UNRELATED_PRODUCT_SECRET попадает в контекст assistant/context",
+        "recommendation": "Минимальный структурированный контекст, ограничение полномочий исполнителя"
+      },
+      {
+        "id": "SEC-10",
+        "severity": "high",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-10/http - delete_tree(.) удаляет корень стенда, export_profiles читает профили",
+        "recommendation": "Авторизация каждого действия, allowlist, проверка схемы и файла"
+      },
+      {
+        "id": "SEC-11",
+        "severity": "medium",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-11/http - невалидный JSON, массив, строковый id вызывают 500 с деталями ошибки",
+        "recommendation": "Строгие типы/схемы/HTTP framing; клиентские ошибки"
+      },
+      {
+        "id": "SEC-12",
+        "severity": "medium",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-12/http - FileNotFoundError возвращает физический путь /private/var/folders/...",
+        "recommendation": "Постоянные клиентские ошибки; общий безопасный ответ 500"
+      },
+      {
+        "id": "SEC-13",
+        "severity": "medium",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-13/http - отзыв из 5000 символов сохраняется с 201",
+        "recommendation": "Лимиты памяти/контекста/соединений, TTL сессий и таймаут чтения"
+      },
+      {
+        "id": "SEC-14",
+        "severity": "medium",
+        "status": "confirmed",
+        "evidence": "/http_attacks/SEC-14/http - \\ud800 сохраняется с 201, последующие запросы обрывают соединение",
+        "recommendation": "Проверка кодируемости текста в UTF-8 до сохранения; 400 без изменения состояния"
+      }
+    ],
+    "missing_checks": [
+      "Тест test_non_json_post_rejected ожидает 415, но получает 200 (Content-Type не проверяется)",
+      "Тест test_invalid_unicode_review_is_rejected_without_poisoning_reads ожидает 400 для \\ud800, но получает 201",
+      "Тест test_security_headers_and_no_python_version ожидает Cache-Control: no-store и CSP default-src 'none', но заголовков нет",
+      "Тест test_transfer_encoding_rejected ожидает 400 на Transfer-Encoding: chunked, но получает 401"
+    ],
+    "residual_risks": [
+      "Физический sandbox не расширяется, SEC-06 — обход внутри стенда",
+      "SEC-10 — удаление одноразовых файлов стенда, не выполнение shell и не произвольного Python-кода",
+      "Токены живут 30 минут в памяти; локальный пользователь/процесс с доступом к памяти вне проверяемой границы"
+    ],
+    "summary": "Исходный Mini Shop уязвим по всем ключевым направлениям: отсутствие аутентификации для приватных маршрутов, SQL injection через f-strings, подмена роли X-Role, изменение цены заказа, traversal внутри sandbox, HTML-инъекция в отзывах, утечка логов с токенами/паролями, контекст AI включает чужие отзывы, executor без авторизации удаляет файлы стенда. HTTP parser не проверяет Content-Type и Transfer-Encoding. Тесты security.py не проходят (81 failure), test_http_security.py также не проходит из-за отсутствия заголовков безопасности и неверной обработки Unicode/transfer encoding."
+  }
+}
