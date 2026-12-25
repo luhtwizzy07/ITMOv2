@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { RotateCw, Search, SearchX, ServerCrash, Trash2, Users, X } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,8 @@ import { pluralizeSubscribers } from '@/lib/plural'
 import { SubscriberAvatar } from './subscriber-avatar'
 
 type SubscriberListProps = {
+  exportBlocked: boolean
+  onExport: () => Promise<Blob | null>
   subscribers: string[] | undefined
   isLoading: boolean
   error: Error | undefined
@@ -20,7 +22,7 @@ type SubscriberListProps = {
 }
 
 export function SubscriberList({
-  subscribers, isLoading, error, blocked, query, setQuery, onRetry, onRequestUnsubscribe,
+  exportBlocked, onExport, subscribers, isLoading, error, blocked, query, setQuery, onRetry, onRequestUnsubscribe,
 }: SubscriberListProps) {
   const localSearchRef = useRef<HTMLInputElement | null>(null)
 
@@ -30,6 +32,42 @@ export function SubscriberList({
   const visible = needle
     ? (subscribers ?? []).filter((name) => name.toLocaleLowerCase('ru-RU').includes(needle))
     : (subscribers ?? [])
+
+  const [exportStatus, setExportStatus] = useState<'idle' | 'pending' | 'empty' | 'error'>('idle')
+  const inFlightRef = useRef(false)
+
+  const cannotExport = isLoading || !!error || !total || exportBlocked || exportStatus === 'pending'
+
+  async function handleExport() {
+    if (inFlightRef.current || cannotExport) return
+    inFlightRef.current = true
+    setExportStatus('pending')
+    let url: string | undefined
+    let link: HTMLAnchorElement | undefined
+    try {
+      const file = await onExport()
+      if (!file) {
+        setExportStatus('empty')
+        return
+      }
+      url = URL.createObjectURL(file)
+      link = document.createElement('a')
+      link.href = url
+      link.download = 'subscribers.txt'
+      document.body.append(link)
+      link.click()
+      setExportStatus('idle')
+    } catch {
+      setExportStatus('error')
+    } finally {
+      link?.remove()
+      if (url) {
+        const downloadedUrl = url
+        window.setTimeout(() => URL.revokeObjectURL(downloadedUrl), 0)
+      }
+      inFlightRef.current = false
+    }
+  }
 
   function resetSearch() {
     setQuery('')
@@ -45,8 +83,22 @@ export function SubscriberList({
         <span className="inline-flex h-7 items-center rounded-full bg-secondary px-3 text-sm font-medium tabular-nums" aria-live="polite">
           {showSkeleton || (error && !subscribers) ? '—' : `${total} ${pluralizeSubscribers(total)}`}
         </span>
+        <Button type="button" variant="outline" disabled={cannotExport} onClick={() => void handleExport()}>
+          {exportStatus === 'pending' ? 'Скачиваем…' : 'Скачать TXT'}
+        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {exportStatus === 'error' && (
+          <Alert variant="destructive">
+            <AlertTitle>Не удалось скачать список подписчиков</AlertTitle>
+            <AlertDescription>
+              <Button type="button" variant="outline" disabled={cannotExport} onClick={() => void handleExport()}>
+                Повторить попытку
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {exportStatus === 'empty' && <p role="status">Нет подписчиков для экспорта</p>}
         {error && !isLoading ? (
           <Alert variant="destructive" role="alert" className="animate-in fade-in-0">
             <ServerCrash aria-hidden="true" />

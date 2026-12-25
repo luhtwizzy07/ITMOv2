@@ -25,3 +25,12 @@ def unsubscribe(name: str) -> dict[str, bool]:
         subscribers.discard(normalized)
         return {"unsubscribed": True}
     return {"unsubscribed": False}
+
+
+def export_subscribers() -> bytes:
+    """Return an escaped UTF-8 snapshot without changing stored names."""
+    names = list_subscribers()
+    return "".join(
+        name.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n") + "\n"
+        for name in names
+    ).encode("utf-8")

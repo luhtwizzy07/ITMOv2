@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, CircleCheck } from 'lucide-react'
-import { listSubscribers, subscribe, unsubscribe } from '@/api/subscribers'
+import { listSubscribers, subscribe, unsubscribe, exportSubscribers } from '@/api/subscribers'
 import { SubscribeForm } from '@/components/notify/subscribe-form'
 import { SubscriberList } from '@/components/notify/subscriber-list'
 import { ThemeToggle } from '@/components/notify/theme-toggle'
@@ -92,6 +92,8 @@ export function App() {
         <SubscribeForm onSubscribe={handleSubscribe} blocked={list.status !== 'ready' || !!removal} />
         <div ref={listRegion} tabIndex={-1} role="region" aria-labelledby="subscribers-heading" className="min-w-0 rounded-xl">
           <SubscriberList
+            onExport={exportSubscribers}
+            exportBlocked={submitting || !!removal}
             subscribers={list.status === 'ready' ? list.names : undefined}
             isLoading={list.status === 'loading'}
             error={list.status === 'error' ? list.error : undefined}

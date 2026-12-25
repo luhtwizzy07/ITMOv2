@@ -115,9 +115,12 @@ for (const width of [375, 768, 1440]) {
     await page.goto('/')
     await expect(page.getByRole('listitem')).toHaveCount(5)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await expect(page.getByRole('button', { name: 'Скачать TXT' })).toBeVisible()
     await capture(page, 'dark-' + width)
     await page.getByRole('button', { name: 'Переключить тему' }).click()
     await expect(page.locator('html')).not.toHaveClass(/dark/)
+    await expect(page.getByRole('button', { name: 'Скачать TXT' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await capture(page, 'light-' + width)
     const search = page.getByRole('searchbox')
     await search.fill('СМиР')
@@ -129,3 +132,143 @@ for (const width of [375, 768, 1440]) {
     await expect(page.getByRole('listitem')).toHaveCount(5)
   })
 }
+
+test('экспорт с реальным API сохраняет точные байты во всех режимах поиска', async ({ page, request }) => {
+  const names = ['Ольга', 'Анна', 'Игорь']
+  try {
+    for (const name of names) await request.post(endpoint, { data: { name } })
+    await page.goto('/')
+    await expect(page.getByRole('listitem')).toHaveCount(3)
+    await field(page).fill('Черновик')
+    for (const query of ['', 'Анна', 'xyz']) {
+      await page.getByRole('searchbox').fill(query)
+      const download = page.waitForEvent('download')
+      const button = page.getByRole('button', { name: 'Скачать TXT' })
+      if (query) { await button.focus(); await button.press('Enter') } else await button.click()
+      const file = await download
+      expect(file.suggestedFilename()).toBe('subscribers.txt')
+      const stream = await file.createReadStream()
+      const chunks = []
+      for await (const chunk of stream!) chunks.push(chunk)
+      expect(Buffer.concat(chunks)).toEqual(Buffer.from('Анна\nИгорь\nОльга\n'))
+      await expect(field(page)).toHaveValue('Черновик')
+      await expect(page.getByRole('searchbox')).toHaveValue(query)
+    }
+  } finally {
+    for (const name of names) await request.post('/api/unsubscribe', { data: { name } })
+  }
+})
+
+test('204 сохраняет устаревший список без скачивания', async ({ page }) => {
+  await page.route('**/api/subscribers', route => route.fulfill({ json: { subscribers: ['Анна'] } }))
+  await page.route('**/api/subscribers/export', route => route.fulfill({ status: 204 }))
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Скачать TXT' }).click()
+  await expect(page.getByText('Нет подписчиков для экспорта')).toBeVisible()
+  await expect(row(page, 'Анна')).toBeVisible()
+  expect(downloads).toBe(0)
+})
+
+for (const status of [404, 405, 500, 200]) {
+  test('ошибка экспорта ' + status + ' и ручной повтор', async ({ page }) => {
+    await page.route('**/api/subscribers', route => route.fulfill({ json: { subscribers: ['Анна'] } }))
+    let calls = 0
+    await page.route('**/api/subscribers/export', route => {
+      calls++
+      return calls === 1 ? route.fulfill({ status, json: { error: {} } })
+        : route.fulfill({ contentType: 'text/plain', body: 'Анна\n' })
+    })
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await page.goto('/')
+    await field(page).fill('Черновик')
+    await page.getByRole('button', { name: 'Скачать TXT' }).click()
+    await expect(page.getByText('Не удалось скачать список подписчиков')).toBeVisible()
+    expect(downloads).toBe(0)
+    expect(calls).toBe(1)
+    const file = page.waitForEvent('download')
+    await page.getByRole('region').getByRole('button', { name: 'Повторить попытку' }).click()
+    await file
+    expect(calls).toBe(2)
+    await expect(field(page)).toHaveValue('Черновик')
+  })
+}
+
+test('задержанный экспорт не дублируется и сохраняет специальные символы', async ({ page }) => {
+  const bytes = Buffer.from('A\\nB\nA\\\\nB\nA\\rB\n' + 'Я'.repeat(150) + '\n')
+  await page.route('**/api/subscribers', route => route.fulfill({ json: { subscribers: ['Анна'] } }))
+  const gate = Promise.withResolvers<void>()
+  let calls = 0
+  await page.route('**/api/subscribers/export', async route => {
+    calls++
+    await gate.promise
+    await route.fulfill({ contentType: 'text/plain', body: bytes })
+  })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Скачать TXT' })
+  await button.focus()
+  await button.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Скачиваем…' })).toBeDisabled()
+  await expect.poll(() => calls).toBe(1)
+  const download = page.waitForEvent('download')
+  gate.resolve()
+  const stream = await (await download).createReadStream()
+  const chunks = []
+  for await (const chunk of stream!) chunks.push(chunk)
+  expect(Buffer.concat(chunks)).toEqual(bytes)
+})
+
+for (const mode of ['network', 'empty']) {
+  test('экспорт без скачивания при ' + mode, async ({ page }) => {
+    await page.route('**/api/subscribers', route => route.fulfill({ json: { subscribers: ['Анна'] } }))
+    await page.route('**/api/subscribers/export', route => mode === 'network'
+      ? route.abort() : route.fulfill({ contentType: 'text/plain', body: '' }))
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Скачать TXT' }).click()
+    await expect(page.getByText('Не удалось скачать список подписчиков')).toBeVisible()
+    expect(downloads).toBe(0)
+  })
+}
+
+test('один подписчик скачивается как девять байт без BOM', async ({ page, request }) => {
+  try {
+    await request.post(endpoint, { data: { name: 'Анна' } })
+    await page.goto('/')
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Скачать TXT' }).click()
+    const file = await downloading
+    const stream = await file.createReadStream()
+    const chunks = []
+    for await (const chunk of stream!) chunks.push(chunk)
+    expect(Buffer.concat(chunks)).toEqual(Buffer.from('Анна\n'))
+    expect(Buffer.concat(chunks).length).toBe(9)
+  } finally { await request.post('/api/unsubscribe', { data: { name: 'Анна' } }) }
+})
+
+test('реальный сервер возвращает 204 после удаления в другой сессии', async ({ page, request }) => {
+  await request.post(endpoint, { data: { name: 'Анна' } })
+  try {
+    await page.goto('/')
+    await expect(row(page, 'Анна')).toBeVisible()
+    await field(page).fill('Черновик')
+    await page.getByRole('searchbox').fill('Анна')
+    const theme = await page.locator('html').getAttribute('class')
+    await request.post('/api/unsubscribe', { data: { name: 'Анна' } })
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await page.getByRole('button', { name: 'Скачать TXT' }).click()
+    await expect(page.getByText('Нет подписчиков для экспорта')).toBeVisible()
+    await expect(row(page, 'Анна')).toBeVisible()
+    await expect(field(page)).toHaveValue('Черновик')
+    await expect(page.getByRole('searchbox')).toHaveValue('Анна')
+    expect(await page.locator('html').getAttribute('class')).toBe(theme)
+    expect(downloads).toBe(0)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
+  } finally { await request.post('/api/unsubscribe', { data: { name: 'Анна' } }) }
+})

@@ -296,3 +296,102 @@ class HttpContractTest(unittest.TestCase):
         finally:
             process.terminate()
             process.communicate(timeout=3)
+
+    def test_export_success_bytes_headers_and_repeatability(self):
+        for names, expected in [
+            (["Анна"], "Анна\n".encode()),
+            (["Ann", "ann", "Анна"], "Ann\nann\nАнна\n".encode()),
+            (["Ольга", "Анна", "Игорь"], "Анна\nИгорь\nОльга\n".encode()),
+        ]:
+            with self.subTest(names=names):
+                service.subscribers.clear()
+                for name in names:
+                    self.post({"name": name})
+                before = self.assert_json_response(self.request(), 200)
+                for _ in range(2):
+                    status, headers, body = self.request(path="/api/subscribers/export")
+                    self.assertEqual(status, 200)
+                    self.assertEqual(body, expected)
+                    self.assertEqual(headers["Content-Type"], "text/plain; charset=utf-8")
+                    self.assertEqual(headers["Content-Disposition"],
+                                     'attachment; filename="subscribers.txt"')
+                    self.assertEqual(int(headers["Content-Length"]), len(expected))
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                self.assertEqual(self.assert_json_response(self.request(), 200), before)
+
+    def handler_wire(self, method):
+        from io import BytesIO
+        from unittest.mock import Mock
+        connection = Mock()
+        connection.makefile.return_value = BytesIO(
+            f"{method} /api/subscribers/export HTTP/1.1\r\nHost: localhost\r\n\r\n".encode()
+        )
+        wire = BytesIO()
+        connection.sendall.side_effect = wire.write
+        self.adapter.SubscriptionHandler(connection, ("127.0.0.1", 0), Mock())
+        return wire.getvalue()
+
+    def test_export_empty_before_and_after_last_unsubscribe(self):
+        for _ in range(2):
+            status, headers, body = self.request(path="/api/subscribers/export")
+            self.assertEqual(status, 204)
+            self.assertEqual(body, b"")
+            self.assertEqual(headers["Cache-Control"], "no-store")
+            for key in ("Content-Type", "Content-Length", "Content-Disposition"):
+                self.assertNotIn(key, headers)
+            self.assertEqual(self.handler_wire("GET").split(b"\r\n\r\n", 1)[1], b"")
+            self.assertEqual(service.list_subscribers(), [])
+            self.post({"name": "Анна"})
+            self.request("POST", "/api/unsubscribe", b'{"name":"\\u0410\\u043d\\u043d\\u0430"}',
+                         {"Content-Type": "application/json"})
+
+    def test_export_errors_methods_and_head(self):
+        self.post({"name": "Ann"})
+        for method in ("POST", "PUT", "HEAD"):
+            with self.subTest(method=method):
+                response = self.request(method, "/api/subscribers/export",
+                                        b'{"name":"Intruder"}',
+                                        {"Content-Type": "application/json"})
+                self.assertEqual(response[0], 405)
+                self.assertEqual(response[1]["Allow"], "GET")
+                self.assertEqual(response[1]["Cache-Control"], "no-store")
+                self.assertNotIn("Content-Disposition", response[1])
+                if method == "HEAD":
+                    self.assertEqual(response[2], b"")
+                    wire = self.handler_wire("HEAD")
+                    self.assertTrue(wire.startswith(b"HTTP/1.1 405 "))
+                    self.assertEqual(wire.split(b"\r\n\r\n", 1)[1], b"")
+                else:
+                    self.assert_error(response, 405, "method_not_allowed",
+                                      "Метод не поддерживается")
+        self.assert_error(self.request(path="/api/subscribers/export/missing"),
+                          404, "not_found")
+        self.assertEqual(service.list_subscribers(), ["Ann"])
+
+    def test_export_failures_and_recovery(self):
+        self.post({"name": "Ann"})
+        for target, kwargs in [
+            ("service.list_subscribers", {"side_effect": RuntimeError("private detail")}),
+            ("service.export_subscribers", {"side_effect": RuntimeError("private detail")}),
+            ("service.list_subscribers", {"return_value": ["\ud800"]}),
+        ]:
+            with self.subTest(target=target, kwargs=kwargs):
+                with patch(target, **kwargs):
+                    response = self.request(path="/api/subscribers/export")
+                self.assert_error(response, 500, "internal_error", "Не удалось выполнить запрос")
+                self.assertNotIn("Content-Disposition", response[1])
+                self.assertNotIn(b"private detail", response[2])
+                self.assertEqual(self.request(path="/api/subscribers/export")[2], b"Ann\n")
+                self.assertEqual(service.list_subscribers(), ["Ann"])
+
+    def test_export_preserves_existing_subscription_routes(self):
+        self.post({"name": "Ann"})
+        self.assertEqual(self.request(path="/api/subscribers/export")[2], b"Ann\n")
+        self.assertEqual(self.assert_json_response(self.post({"name": "Bob"}), 200),
+                         {"subscribed": True, "subscribers": ["Ann", "Bob"]})
+        response = self.request("POST", "/api/unsubscribe", b'{"name":"Ann"}',
+                                {"Content-Type": "application/json"})
+        self.assertEqual(self.assert_json_response(response, 200),
+                         {"unsubscribed": True, "subscribers": ["Bob"]})
+        self.assertEqual(self.request(path="/api/subscribers/export")[2], b"Bob\n")
+        self.assertEqual(self.assert_json_response(self.request(), 200), {"subscribers": ["Bob"]})

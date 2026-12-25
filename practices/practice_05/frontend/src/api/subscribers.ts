@@ -69,3 +69,13 @@ export async function unsubscribe(name: string): Promise<Unsubscription> {
   if (typeof data.unsubscribed !== 'boolean') throw new Error(RETRY)
   return { unsubscribed: data.unsubscribed, subscribers }
 }
+
+export async function exportSubscribers(): Promise<Blob | null> {
+  const response = await fetch('/api/subscribers/export')
+  if (response.status === 204) return null
+  const type = response.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase()
+  if (response.status !== 200 || type !== 'text/plain') throw new Error(RETRY)
+  const file = await response.blob()
+  if (!file.size) throw new Error(RETRY)
+  return file
+}

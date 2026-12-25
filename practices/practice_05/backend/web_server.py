@@ -19,6 +19,7 @@ STATIC_ROUTES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 API_ROUTE = "/api/subscribers"
+EXPORT_ROUTE = "/api/subscribers/export"
 UNSUBSCRIBE_ROUTE = "/api/unsubscribe"
 MAX_BODY_BYTES = 8192
 READ_TIMEOUT_SECONDS = 5
@@ -62,17 +63,21 @@ class SubscriptionHandler(BaseHTTPRequestHandler):
             return self._dispatch
         raise AttributeError(name)
 
-    def _write(self, status: int, content_type: str, body: bytes, allow: str | None = None) -> None:
+    def _write(self, status: int, content_type: str | None, body: bytes,
+               allow: str | None = None, *, disposition: str | None = None) -> None:
         self.close_connection = True
         self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        if status != 204:
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            if disposition is not None:
+                self.send_header("Content-Disposition", disposition)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Connection", "close")
         if allow is not None:
             self.send_header("Allow", allow)
         self.end_headers()
-        if self.command != "HEAD":
+        if status != 204 and self.command != "HEAD":
             self.wfile.write(body)
 
     def _json(self, status: int, data: dict, allow: str | None = None) -> None:
@@ -86,7 +91,17 @@ class SubscriptionHandler(BaseHTTPRequestHandler):
     def _dispatch(self) -> None:
         try:
             path = urlsplit(self.path).path
-            if path in (API_ROUTE, UNSUBSCRIBE_ROUTE):
+            if path == EXPORT_ROUTE:
+                if self.command != "GET":
+                    self._error("method_not_allowed", allow="GET")
+                    return
+                body = service.export_subscribers()
+                if body:
+                    self._write(200, "text/plain; charset=utf-8", body,
+                                disposition='attachment; filename="subscribers.txt"')
+                else:
+                    self._write(204, None, b"")
+            elif path in (API_ROUTE, UNSUBSCRIBE_ROUTE):
                 if self.command == "GET" and path == API_ROUTE:
                     self._json(200, {"subscribers": service.list_subscribers()})
                 elif self.command == "POST":

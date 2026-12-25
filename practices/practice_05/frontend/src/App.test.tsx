@@ -6,10 +6,12 @@ it('distinguishes a pending request from an empty list', async () => {
   const pending = Promise.withResolvers<Response>()
   vi.stubGlobal('fetch', vi.fn(() => pending.promise))
   render(<App />)
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   expect(screen.getByRole('status')).toHaveTextContent('Загружаем список')
   expect(screen.queryByText('Пока нет подписчиков')).not.toBeInTheDocument()
   pending.resolve(Response.json({ subscribers: [] }))
   expect(await screen.findByText('Пока нет подписчиков')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
@@ -21,6 +23,7 @@ it('allows retry and displays names in server order as plain text', async () => 
   vi.stubGlobal('fetch', fetchMock)
   render(<App />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Попробуйте ещё раз')
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Повторить загрузку' }))
   const rows = await screen.findAllByRole('listitem')
   expect(rows.map((row, i) => within(row).getByText(names[i]!).textContent)).toEqual(names)
@@ -84,6 +87,7 @@ it('blocks clicks and repeated submit events while a POST is pending', async () 
   enterName('Анна')
   fireEvent.click(send)
   expect(send).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   expect(send).toHaveTextContent('Отправляем')
   expect(name).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Отписать Борис' })).toBeDisabled()
@@ -140,8 +144,10 @@ it('cancels without a request, retries failed removal and prevents double confir
   const api = await start(['Анна'])
   const remove = screen.getByRole('button', { name: 'Отписать Анна' })
   fireEvent.click(remove)
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   expect(screen.getByRole('alertdialog')).toHaveTextContent('Анна')
   fireEvent.click(screen.getByText('Отмена'))
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeEnabled()
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   expect(remove).toHaveFocus()
   expect(api).toHaveBeenCalledTimes(1)
@@ -159,6 +165,7 @@ it('cancels without a request, retries failed removal and prevents double confir
   expect(api).toHaveBeenCalledTimes(3)
   pending.resolve(Response.json({ unsubscribed: true, subscribers: [] }))
   expect(await screen.findByText('Пока нет подписчиков')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeDisabled()
   expect(screen.getByRole('region')).toHaveFocus()
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 })
@@ -171,4 +178,91 @@ it('switches themes in both directions', async () => {
   expect(document.documentElement.classList.contains('dark')).toBe(!before)
   fireEvent.click(toggle)
   expect(document.documentElement.classList.contains('dark')).toBe(before)
+})
+
+function downloads() {
+  const create = vi.fn(() => 'blob:test')
+  const revoke = vi.fn()
+  vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: create, revokeObjectURL: revoke }))
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  return { create, revoke, click }
+}
+
+it('exports despite search, prevents repeats, preserves inputs and releases the URL', async () => {
+  const api = await start(['Анна'])
+  const d = downloads()
+  try {
+    form().enterName('Не отправлено')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'xyz' } })
+    const pending = Promise.withResolvers<Response>()
+    api.mockReturnValueOnce(pending.promise)
+    const button = screen.getByRole('button', { name: 'Скачать TXT' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent('Скачиваем')
+    expect(api).toHaveBeenCalledTimes(2)
+    pending.resolve(new Response('Анна\n', { headers: { 'Content-Type': 'text/plain' } }))
+    await waitFor(() => expect(d.click).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(d.revoke).toHaveBeenCalledWith('blob:test'))
+    expect(form().name).toHaveValue('Не отправлено')
+    expect(screen.getByRole('searchbox')).toHaveValue('xyz')
+    expect(button).toBeEnabled()
+  } finally { d.click.mockRestore() }
+})
+
+it('blocks export on an empty list', async () => {
+  await start()
+  const button = screen.getByRole('button', { name: 'Скачать TXT' })
+  expect(button).toBeDisabled()
+})
+
+it('shows 204 without changing the stale list', async () => {
+  const api = await start(['Анна'])
+  api.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Скачать TXT' }))
+  expect(await screen.findByText('Нет подписчиков для экспорта')).toBeVisible()
+  expect(screen.getByText('Анна')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Скачать TXT' })).toBeEnabled()
+})
+
+it.each([404, 405, 500, 200])('offers manual retry after export error %i', async status => {
+  const api = await start(['Анна'])
+  const d = downloads()
+  try {
+    api.mockResolvedValueOnce(Response.json({ error: {} }, { status }))
+      .mockResolvedValueOnce(new Response('Анна\n', { headers: { 'Content-Type': 'text/plain' } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Скачать TXT' }))
+    expect(await screen.findByText('Не удалось скачать список подписчиков')).toBeVisible()
+    expect(api).toHaveBeenCalledTimes(2)
+    expect(d.click).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('region')).getByRole('button', { name: 'Повторить попытку' }))
+    await waitFor(() => expect(d.click).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText('Не удалось скачать список подписчиков')).not.toBeInTheDocument()
+  } finally { d.click.mockRestore() }
+})
+
+it('recovers from a download activation failure and cleans up', async () => {
+  const api = await start(['Анна'])
+  const d = downloads()
+  try {
+    api.mockImplementation(() => Promise.resolve(new Response('Анна\n', { headers: { 'Content-Type': 'text/plain' } })))
+    d.click.mockImplementationOnce(() => { throw new Error('download') })
+    fireEvent.click(screen.getByRole('button', { name: 'Скачать TXT' }))
+    expect(await screen.findByText('Не удалось скачать список подписчиков')).toBeVisible()
+    await waitFor(() => expect(d.revoke).toHaveBeenCalledTimes(1))
+    expect(document.querySelector('a[download]')).toBeNull()
+    fireEvent.click(within(screen.getByRole('region')).getByRole('button', { name: 'Повторить попытку' }))
+    await waitFor(() => expect(d.click).toHaveBeenCalledTimes(2))
+  } finally { d.click.mockRestore() }
+})
+
+it.each(['network', 'empty'])('reports %s export failure', async mode => {
+  const api = await start(['Анна'])
+  if (mode === 'network') api.mockRejectedValueOnce(new Error('offline'))
+  else api.mockResolvedValueOnce(new Response('', { headers: { 'Content-Type': 'text/plain' } }))
+  fireEvent.click(screen.getByRole('button', { name: 'Скачать TXT' }))
+  expect(await screen.findByText('Не удалось скачать список подписчиков')).toBeVisible()
+  expect(api).toHaveBeenCalledTimes(2)
 })
